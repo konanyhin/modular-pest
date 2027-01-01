@@ -33,7 +33,7 @@ pest()->extend(TestCase::class)->in('Feature');
 modules(TestCase::class);
 ```
 
-All modules now use the test case of your app. You can chain `use()`, `group()`, `beforeEach()` and the others, as with `pest()->extend()`.
+All tests of your modules now use the test case of your app, unit tests included. You can chain `use()`, `group()`, `beforeEach()` and the others, as with `pest()->extend()`.
 
 > [!NOTE]
 > Does your `tests/Pest.php` already name the modules, such as `->in('Feature', '../app-modules/*/tests')`? Remove that path when you add `modules()`. Pest accepts only one test case per folder.
@@ -55,6 +55,16 @@ Pest's parallel runner accepts only one path, so `--parallel` can't be combined 
 
 ## Giving a module its own test setup
 
+The tests of a module can be organized like those of your app:
+
+```text
+app-modules/billing/tests/
+├── Feature/
+├── Unit/
+├── Pest.php
+└── TestCase.php
+```
+
 Add a `Pest.php` to the tests of a module. From then on, that module is in charge of its own tests, and `modules()` no longer sets them up:
 
 ```php
@@ -62,7 +72,13 @@ Add a `Pest.php` to the tests of a module. From then on, that module is in charg
 
 // app-modules/billing/tests/Pest.php
 
-pest()->extend(Modules\Billing\Tests\TestCase::class)->group('billing');
+use Modules\Billing\Tests\TestCase;
+
+// Only feature tests boot the app, as in Laravel.
+pest()->extend(TestCase::class)->in('Feature');
+
+// All tests of the module, for `pest --group=billing`.
+pest()->group('billing');
 ```
 
 Let its test case extend the one of your app, and put the helpers of the module there:
@@ -85,9 +101,11 @@ abstract class TestCase extends \Tests\TestCase
 }
 ```
 
-Every test of the module can use them:
+Every feature test of the module can use them:
 
 ```php
+// app-modules/billing/tests/Feature/InvoiceTest.php
+
 it('stores the amount', function (): void {
     expect($this->createInvoice(250)->amount)->toBe(250);
 });
@@ -102,7 +120,7 @@ The `Pest.php` of a module works like the one of your app. Without `in()`, it ap
 
 ### Stubs for new modules
 
-This package has stubs for both files, so `php artisan make:module` can create them. List them in `config/app-modules.php`. Your list replaces the default one of `internachi/modular`, so it must name the default stubs as well:
+This package has stubs for both files, so `php artisan make:module` can create them, together with the `Feature` and `Unit` folders. List them in `config/app-modules.php`. Your list replaces the default one of `internachi/modular`, so it must name the default stubs as well:
 
 ```php
 'stubs' => [
@@ -113,6 +131,8 @@ This package has stubs for both files, so `php artisan make:module` can create t
     'database/factories/.gitkeep' => base_path('vendor/internachi/modular/stubs/.gitkeep'),
     'database/migrations/.gitkeep' => base_path('vendor/internachi/modular/stubs/.gitkeep'),
     'database/seeders/.gitkeep' => base_path('vendor/internachi/modular/stubs/.gitkeep'),
+    'tests/Feature/.gitkeep' => base_path('vendor/internachi/modular/stubs/.gitkeep'),
+    'tests/Unit/.gitkeep' => base_path('vendor/internachi/modular/stubs/.gitkeep'),
     'tests/Pest.php' => base_path('vendor/konanyhin/modular-pest/stubs/Pest.stub'),
     'tests/TestCase.php' => base_path('vendor/konanyhin/modular-pest/stubs/TestCase.stub'),
 ],

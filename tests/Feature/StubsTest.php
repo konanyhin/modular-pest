@@ -48,7 +48,7 @@ it('has stubs that make:module can use', function (): void {
     // Assert
     $tests = $this->root.'/app-modules/stock-room/tests';
     expect(file_get_contents($tests.'/Pest.php'))
-        ->toContain('use Modules\StockRoom\Tests\TestCase;', "pest()->extend(TestCase::class)->group('stock-room');")
+        ->toContain('use Modules\StockRoom\Tests\TestCase;', "pest()->extend(TestCase::class)->in('Feature');", "pest()->group('stock-room');")
         ->and(file_get_contents($tests.'/TestCase.php'))
         ->toContain('namespace Modules\StockRoom\Tests;', 'abstract class TestCase extends \Tests\ModuleTestCase');
 });

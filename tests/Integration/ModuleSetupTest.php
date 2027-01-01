@@ -197,12 +197,18 @@ it('resolves the paths in the Pest.php of a module from the tests folder of that
         ->and($feature->output)->not->toContain('app: ', 'plain unit test');
 });
 
-it('creates a working test setup with make:module and the stubs, as in the README', function (): void {
+it('organizes the tests of a new module like those of the app, with the stubs from the README', function (): void {
     // Arrange
-    preg_match("/^'stubs' => \[.*?^\],$/ms", (string) file_get_contents(dirname(__DIR__, 2).'/README.md'), $stubs);
+    preg_match("/^'stubs' => \\[.*?^\\],$/ms", (string) file_get_contents(dirname(__DIR__, 2).'/README.md'), $stubs);
     $this->shop->write('config/app-modules.php', "<?php return ['modules_namespace' => 'Modules', 'modules_directory' => 'app-modules', {$stubs[0]}];");
     $made = $this->shop->artisan('make:module', 'stock', '--no-interaction');
-    $this->shop->write('app-modules/stock/tests/Feature/StockTest.php', "<?php it('stock: has its own setup', fn () => expect(\$this)->toBeInstanceOf(Modules\Stock\Tests\TestCase::class)->and(app()->isBooted())->toBeTrue());");
+    $tests = $this->shop->path.'/app-modules/stock/tests';
+    $folders = [is_dir($tests.'/Feature'), is_dir($tests.'/Unit')];
+    $feature = $this->shop->artisan('make:test', 'ShelfTest', '--module=stock', '--pest', '--no-interaction');
+    $unit = $this->shop->artisan('make:test', 'BoxTest', '--module=stock', '--unit', '--pest', '--no-interaction');
+    $files = [is_file($tests.'/Feature/ShelfTest.php'), is_file($tests.'/Unit/BoxTest.php')];
+    $this->shop->write('app-modules/stock/tests/Feature/ShelfTest.php', "<?php it('stock: feature test uses the app', fn () => expect(\$this)->toBeInstanceOf(Modules\Stock\Tests\TestCase::class));");
+    $this->shop->write('app-modules/stock/tests/Unit/BoxTest.php', "<?php it('stock: unit test does not', fn () => expect(\$this)->not->toBeInstanceOf(Tests\TestCase::class));");
     // Stands in for [composer update modules/stock], which makes the class of the module loadable.
     $this->shop->write('tests/Pest.php', <<<'PHP'
         <?php
@@ -213,12 +219,14 @@ it('creates a working test setup with make:module and the stubs, as in the READM
         PHP);
 
     // Act
-    $result = $this->shop->pest('--module=stock', '--group=stock');
+    $result = $this->shop->pest('app-modules', '--group=stock');
 
     // Assert
     expect($made->exitCode)->toBe(0, $made->output)
+        ->and($folders)->toBe([true, true])
+        ->and($files)->toBe([true, true], $feature->output.$unit->output)
         ->and($result->exitCode)->toBe(0, $result->output)
-        ->and($result->output)->toContain('stock: has its own setup', '1 passed');
+        ->and($result->output)->toContain('stock: feature test uses the app', 'stock: unit test does not', '2 passed');
 });
 
 it('publishes the stubs, so an app can use its own copies', function (): void {
