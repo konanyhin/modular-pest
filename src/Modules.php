@@ -140,8 +140,8 @@ final readonly class Modules
     }
 
     /**
-     * The shortest namespace is the one of the module: the others, such as
-     * Modules\Billing\Tests, are inside it.
+     * The first namespace is the one of the module, as in internachi/modular. When others contain
+     * it, the shortest of those is: Modules\Billing for a module that lists Modules\Billing\Tests first.
      *
      * @param  array<array-key, mixed>  $config
      */
@@ -154,6 +154,7 @@ final readonly class Modules
             return null;
         }
 
+        $namespaces = array_filter($namespaces, static fn (string $namespace): bool => str_starts_with($namespaces[0], $namespace));
         usort($namespaces, static fn (string $a, string $b): int => strlen($a) <=> strlen($b));
 
         return rtrim($namespaces[0], '\\');

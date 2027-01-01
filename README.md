@@ -67,6 +67,9 @@ Pest's parallel runner accepts only one path, so `--parallel` can't be combined 
 > [!WARNING]
 > With Pest 4, `--shard` runs only the tests of your app, and skips those of your modules without telling you. Pest 5 runs both. Until you can use it, run the modules in a CI job of their own, with `--testsuite=Modules`.
 
+> [!WARNING]
+> Pest's `--dirty` looks for changed tests only in the `tests` folder of your app. Changed tests of modules are skipped without telling you.
+
 ### Coverage and mutation testing
 
 By default, PHPUnit measures only `app`. Add your modules to `phpunit.xml` to see them with `--coverage`, and to change their code with `--mutate`:
@@ -144,6 +147,21 @@ it('stores the amount', function (): void {
 ```
 
 The `Pest.php` of a module works like the one of your app. Without `in()`, it applies to all tests of the module. Paths in `in()` start at the `tests` folder of the module.
+
+### Helpers, expectations and datasets
+
+`modules()` also loads the files that Pest loads for your app, with or without a `Pest.php` in the module:
+
+```text
+app-modules/billing/tests/
+├── Datasets/          # or Datasets.php in any folder
+├── Expectations/      # or Expectations.php
+├── Helpers/           # or Helpers.php
+├── Feature/
+└── Unit/
+```
+
+Datasets belong to their module, so two modules can use the same name. Functions and expectations are shared by all modules, so give those different names.
 
 ### Good to know
 

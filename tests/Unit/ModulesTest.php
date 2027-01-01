@@ -86,6 +86,24 @@ it('falls back to app-modules when the published config does not set a directory
     expect($modules->names())->toBe(['billing']);
 });
 
+it('takes the first namespace, or the one that contains it', function (array $namespaces): void {
+    // Arrange
+    $this->writeFile('app-modules/billing/composer.json', json_encode([
+        'name' => 'modules/billing',
+        'autoload' => ['psr-4' => $namespaces],
+    ], JSON_THROW_ON_ERROR));
+
+    // Act
+    $modules = Modules::in($this->root);
+
+    // Assert
+    expect($modules->get('billing')->namespace)->toBe('Modules\\Billing');
+})->with([
+    'another, shorter namespace' => [['Modules\\Billing\\' => 'src/', 'Legacy\\' => 'legacy/']],
+    'the tests first' => [['Modules\\Billing\\Tests\\' => 'tests/', 'Legacy\\' => 'legacy/', 'Modules\\Billing\\' => 'src/']],
+    'a namespace that only starts the same' => [['Modules\\Billing\\' => 'src/', 'Modules\\Bill\\' => 'legacy/']],
+]);
+
 it('skips a package without a PSR-4 namespace', function (): void {
     // Arrange
     $this->createModule('billing');

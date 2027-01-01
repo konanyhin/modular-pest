@@ -269,3 +269,58 @@ it('publishes the stubs, so an app can use its own copies', function (): void {
         ->and(file_get_contents($this->shop->path.'/app-modules/stock/tests/Pest.php'))->toBe('<?php // customized for stock')
         ->and(file_get_contents($this->shop->path.'/app-modules/stock/tests/TestCase.php'))->toContain('namespace Modules\Stock\Tests;');
 });
+
+it('loads the helpers, expectations and datasets of a module, as Pest does for the app', function (string ...$arguments): void {
+    // Arrange
+    $this->shop->write('app-modules/billing/tests/Helpers.php', '<?php function billingTotal(): int { return 5; }');
+    $this->shop->write('app-modules/billing/tests/Helpers/Money.php', '<?php function billingVat(): int { return 23; }');
+    $this->shop->write('app-modules/billing/tests/Expectations.php', "<?php expect()->extend('toBeFive', fn () => \$this->toBe(5));");
+    $this->shop->write('app-modules/billing/tests/Datasets/Totals.php', "<?php dataset('totals', [5]);");
+    $this->shop->write('app-modules/billing/tests/Feature/Datasets.php', "<?php dataset('rates', [23]);");
+    $this->shop->write('app-modules/billing/tests/Feature/SupportTest.php', <<<'PHP'
+        <?php
+
+        it('billing: totals', fn (int $total) => expect($total)->toBeFive()->toBe(billingTotal()))->with('totals');
+        it('billing: rates', fn (int $rate) => expect($rate)->toBe(billingVat()))->with('rates');
+        PHP);
+
+    // Act
+    $result = $this->shop->pest('--module=billing', ...$arguments);
+
+    // Assert
+    expect($result->exitCode)->toBe(0, $result->output)
+        ->and($result->output)->toContain('3 passed');
+})->with([
+    'one process' => [],
+    'in parallel' => ['--parallel'],
+]);
+
+it('lets two modules use the same dataset name', function (): void {
+    // Arrange
+    foreach (['billing' => 1, 'orders' => 2] as $module => $value) {
+        $this->shop->write("app-modules/{$module}/tests/Datasets/Totals.php", "<?php dataset('totals', [{$value}]);");
+        $this->shop->write("app-modules/{$module}/tests/Feature/TotalsTest.php", "<?php it('{$module}: totals', fn (int \$total) => expect(\$total)->toBe({$value}))->with('totals');");
+    }
+
+    // Act
+    $result = $this->shop->pest('app-modules');
+
+    // Assert
+    expect($result->exitCode)->toBe(0, $result->output)
+        ->and($result->output)->toContain('6 passed');
+});
+
+it('keeps working when the Pest.php of a module requires its helpers', function (): void {
+    // Arrange
+    ($this->customize)('billing');
+    $this->shop->write('app-modules/billing/tests/Helpers.php', '<?php function billingTotal(): int { return 5; }');
+    $setup = (string) file_get_contents($this->shop->path.'/app-modules/billing/tests/Pest.php');
+    $this->shop->write('app-modules/billing/tests/Pest.php', $setup.PHP_EOL."require __DIR__.'/Helpers.php';");
+
+    // Act
+    $result = $this->shop->pest('--module=billing');
+
+    // Assert
+    expect($result->exitCode)->toBe(0, $result->output)
+        ->and($result->output)->toContain('2 passed');
+});
