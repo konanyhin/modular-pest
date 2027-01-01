@@ -102,13 +102,7 @@ The `Pest.php` of a module works like the one of your app. Without `in()`, it ap
 
 ### Stubs for new modules
 
-This package has stubs for both files, so `php artisan make:module` can create them. Publish them to `stubs/app-modules`, and change them as you like:
-
-```bash
-php artisan vendor:publish --tag=modular-pest-stubs
-```
-
-Then list them in `config/app-modules.php`. Your list replaces the default one of `internachi/modular`, so it must name the default stubs as well:
+This package has stubs for both files, so `php artisan make:module` can create them. List them in `config/app-modules.php`. Your list replaces the default one of `internachi/modular`, so it must name the default stubs as well:
 
 ```php
 'stubs' => [
@@ -119,12 +113,14 @@ Then list them in `config/app-modules.php`. Your list replaces the default one o
     'database/factories/.gitkeep' => base_path('vendor/internachi/modular/stubs/.gitkeep'),
     'database/migrations/.gitkeep' => base_path('vendor/internachi/modular/stubs/.gitkeep'),
     'database/seeders/.gitkeep' => base_path('vendor/internachi/modular/stubs/.gitkeep'),
-    'tests/Pest.php' => base_path('stubs/app-modules/Pest.stub'),
-    'tests/TestCase.php' => base_path('stubs/app-modules/TestCase.stub'),
+    'tests/Pest.php' => base_path('vendor/konanyhin/modular-pest/stubs/Pest.stub'),
+    'tests/TestCase.php' => base_path('vendor/konanyhin/modular-pest/stubs/TestCase.stub'),
 ],
 ```
 
-If you don't have that file yet, publish it first:
+To change a stub, copy it to your app and use the path of your copy.
+
+If you don't have the config file yet, publish it first:
 
 ```bash
 php artisan vendor:publish --tag=modular-config
