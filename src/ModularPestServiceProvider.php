@@ -13,6 +13,7 @@ final class ModularPestServiceProvider extends ServiceProvider
     {
         if ($this->app->runningInConsole()) {
             $this->commands([SyncRequiresCommand::class]);
+            $this->publishes([__DIR__.'/../stubs' => $this->app->basePath('stubs/app-modules')], 'modular-pest-stubs');
         }
     }
 }

@@ -78,7 +78,7 @@ final class ShopApp
     {
         $files = new Filesystem;
 
-        foreach (['app-modules', 'modules', 'tests'] as $directory) {
+        foreach (['app-modules', 'modules', 'stubs', 'tests'] as $directory) {
             $files->deleteDirectory("{$this->path}/{$directory}");
         }
 

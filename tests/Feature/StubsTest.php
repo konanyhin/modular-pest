@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\ServiceProvider;
 use InterNACHI\Modular\Support\ModularServiceProvider;
+use Konanyhin\ModularPest\ModularPestServiceProvider;
 
 beforeEach(function (): void {
     $this->app->setBasePath($this->root);
@@ -19,6 +21,17 @@ it('leaves make:module as it is', function (): void {
     expect($tests.'/.gitkeep')->toBeFile()
         ->and($tests.'/Pest.php')->not->toBeFile()
         ->and($tests.'/TestCase.php')->not->toBeFile();
+});
+
+it('offers its stubs to vendor:publish', function (): void {
+    // Act
+    $paths = ServiceProvider::pathsToPublish(ModularPestServiceProvider::class, 'modular-pest-stubs');
+
+    // Assert
+    expect($paths)->toHaveCount(1)
+        ->and(array_key_first($paths).'/Pest.stub')->toBeFile()
+        ->and(array_key_first($paths).'/TestCase.stub')->toBeFile()
+        ->and(array_values($paths)[0])->toEndWith('/stubs/app-modules');
 });
 
 it('has stubs that make:module can use', function (): void {

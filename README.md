@@ -118,12 +118,25 @@ This package has stubs for both files, so `php artisan make:module` can create t
 ],
 ```
 
-To change a stub, copy it to your app and use the path of your copy.
-
 If you don't have the config file yet, publish it first:
 
 ```bash
 php artisan vendor:publish --tag=modular-config
+```
+
+#### Customizing the stubs
+
+To change the stubs, publish them to `stubs/app-modules`:
+
+```bash
+php artisan vendor:publish --tag=modular-pest-stubs
+```
+
+Then use your copies in `config/app-modules.php`:
+
+```php
+'tests/Pest.php' => base_path('stubs/app-modules/Pest.stub'),
+'tests/TestCase.php' => base_path('stubs/app-modules/TestCase.stub'),
 ```
 
 ## Enforcing module boundaries

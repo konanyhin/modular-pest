@@ -220,3 +220,22 @@ it('creates a working test setup with make:module and the stubs, as in the READM
         ->and($result->exitCode)->toBe(0, $result->output)
         ->and($result->output)->toContain('stock: has its own setup', '1 passed');
 });
+
+it('publishes the stubs, so an app can use its own copies', function (): void {
+    // Arrange
+    $published = $this->shop->artisan('vendor:publish', '--tag=modular-pest-stubs');
+    $this->shop->write('stubs/app-modules/Pest.stub', '<?php // customized for StubModuleName');
+    $this->shop->write('config/app-modules.php', "<?php return ['modules_namespace' => 'Modules', 'modules_directory' => 'app-modules', 'stubs' => [
+        'tests/Pest.php' => base_path('stubs/app-modules/Pest.stub'),
+        'tests/TestCase.php' => base_path('stubs/app-modules/TestCase.stub'),
+    ]];");
+
+    // Act
+    $made = $this->shop->artisan('make:module', 'stock', '--no-interaction');
+
+    // Assert
+    expect($published->exitCode)->toBe(0, $published->output)
+        ->and($made->exitCode)->toBe(0, $made->output)
+        ->and(file_get_contents($this->shop->path.'/app-modules/stock/tests/Pest.php'))->toBe('<?php // customized for stock')
+        ->and(file_get_contents($this->shop->path.'/app-modules/stock/tests/TestCase.php'))->toContain('namespace Modules\Stock\Tests;');
+});
