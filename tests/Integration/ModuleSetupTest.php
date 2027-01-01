@@ -197,8 +197,11 @@ it('resolves the paths in the Pest.php of a module from the tests folder of that
         ->and($feature->output)->not->toContain('app: ', 'plain unit test');
 });
 
-it('creates a test setup with make:module that works right away', function (): void {
+it('creates a working test setup with make:module and the published stubs, as in the README', function (): void {
     // Arrange
+    preg_match("/^'stubs' => \[.*?^\],$/ms", (string) file_get_contents(dirname(__DIR__, 2).'/README.md'), $stubs);
+    $this->shop->write('config/app-modules.php', "<?php return ['modules_namespace' => 'Modules', 'modules_directory' => 'app-modules', {$stubs[0]}];");
+    $published = $this->shop->artisan('vendor:publish', '--tag=modular-pest-stubs');
     $made = $this->shop->artisan('make:module', 'stock', '--no-interaction');
     $this->shop->write('app-modules/stock/tests/Feature/StockTest.php', "<?php it('stock: has its own setup', fn () => expect(\$this)->toBeInstanceOf(Modules\Stock\Tests\TestCase::class)->and(app()->isBooted())->toBeTrue());");
     // Stands in for [composer update modules/stock], which makes the class of the module loadable.
@@ -214,7 +217,8 @@ it('creates a test setup with make:module that works right away', function (): v
     $result = $this->shop->pest('--module=stock', '--group=stock');
 
     // Assert
-    expect($made->exitCode)->toBe(0, $made->output)
+    expect($published->exitCode)->toBe(0, $published->output)
+        ->and($made->exitCode)->toBe(0, $made->output)
         ->and($result->exitCode)->toBe(0, $result->output)
         ->and($result->output)->toContain('stock: has its own setup', '1 passed');
 });
