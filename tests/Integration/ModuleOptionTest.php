@@ -116,3 +116,18 @@ it('works with a module that make:module creates', function (): void {
         ->and($arch->exitCode)->toBe(0, $arch->output)
         ->and($arch->output)->toContain('inventory uses only the modules in its composer.json');
 });
+
+it('reads a config/app-modules.php that uses the helpers of Laravel', function (string ...$arguments): void {
+    // Arrange
+    $shop = ShopApp::fresh();
+    $shop->write('config/app-modules.php', "<?php return ['modules_directory' => 'app-modules', 'stubs' => ['tests/Pest.php' => base_path('stubs/Pest.php')]];");
+
+    // Act
+    $result = $shop->pest(...$arguments);
+
+    // Assert
+    expect($result->exitCode)->toBe(0, $result->output);
+})->with([
+    'module option' => ['--module=billing'],
+    'boundaries' => ['tests/ArchTest.php'],
+]);

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Konanyhin\ModularPest;
 
+use Illuminate\Container\Container;
+use Illuminate\Foundation\Application;
 use Konanyhin\ModularPest\Exceptions\ModuleNotFoundException;
 use Nwidart\Larch\Larch;
 use UnexpectedValueException;
@@ -96,10 +98,31 @@ final readonly class Modules
     private static function directory(string $root): string
     {
         $file = $root.'/config/app-modules.php';
-        $config = is_file($file) ? require $file : [];
+        $config = is_file($file) ? self::readConfig($file, $root) : [];
         $directory = is_array($config) ? ($config['modules_directory'] ?? null) : null;
 
         return is_string($directory) ? trim($directory, '/') : 'app-modules';
+    }
+
+    /**
+     * A config file may call helpers such as base_path(), which need an app. Before
+     * Laravel boots there is none, so an unbooted one stands in for it.
+     */
+    private static function readConfig(string $file, string $root): mixed
+    {
+        $container = Container::getInstance();
+
+        if ($container instanceof Application) {
+            return require $file;
+        }
+
+        try {
+            Container::setInstance(new Application($root));
+
+            return require $file;
+        } finally {
+            Container::setInstance($container);
+        }
     }
 
     /**

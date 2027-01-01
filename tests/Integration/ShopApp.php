@@ -78,11 +78,12 @@ final class ShopApp
     {
         $files = new Filesystem;
 
-        foreach (['app-modules', 'modules', 'tests'] as $directory) {
+        foreach (['app-modules', 'modules', 'stubs', 'tests'] as $directory) {
             $files->deleteDirectory("{$this->path}/{$directory}");
         }
 
         $files->delete(["{$this->path}/larch-baseline.json", "{$this->path}/config/app-modules.php"]);
+        $files->copy("{$this->path}/original-composer.json", "{$this->path}/composer.json");
         $files->copyDirectory("{$this->path}/original-tests", "{$this->path}/tests");
         $files->copyDirectory(self::FIXTURE, $this->path);
     }
@@ -125,6 +126,7 @@ final class ShopApp
         }
 
         $files->put($path.'/composer.json', json_encode($composer, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+        $files->copy($path.'/composer.json', $path.'/original-composer.json');
         $files->put($path.'/.env', 'APP_KEY=base64:'.base64_encode(random_bytes(32))."\n");
         $files->moveDirectory($path.'/tests', $path.'/original-tests');
         $files->deleteDirectory($path.'/original-tests/Feature');
