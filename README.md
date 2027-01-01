@@ -1,8 +1,9 @@
 # Modular Pest
 
-A [Pest](https://pestphp.com) plugin for Laravel apps built with [`internachi/modular`](https://github.com/InterNACHI/modular). It does two things:
+A [Pest](https://pestphp.com) plugin for Laravel apps built with [`internachi/modular`](https://github.com/InterNACHI/modular). It does three things:
 
 - **Runs the tests of one module:** `vendor/bin/pest --module=billing`
+- **Gives each module its own test setup:** a module can have its own `tests/Pest.php` and `TestCase`
 - **Enforces module boundaries:** a test fails when a module uses another module that is not in its `composer.json`, or uses its internal classes
 
 ## Requirements
@@ -18,11 +19,24 @@ A [Pest](https://pestphp.com) plugin for Laravel apps built with [`internachi/mo
 composer require konanyhin/modular-pest --dev
 ```
 
-To use your app's test case in every module, add this to `tests/Pest.php`:
+Then tell Pest how to set up the tests of your modules, in `tests/Pest.php`:
 
 ```php
-pest()->extend(Tests\TestCase::class)->in('Feature', '../app-modules/*/tests');
+<?php
+
+use Tests\TestCase;
+
+use function Konanyhin\ModularPest\modules;
+
+pest()->extend(TestCase::class)->in('Feature');
+
+modules(TestCase::class);
 ```
+
+All modules now use the test case of your app. You can chain `use()`, `group()`, `beforeEach()` and the others, as with `pest()->extend()`.
+
+> [!NOTE]
+> Does your `tests/Pest.php` already name the modules, such as `->in('Feature', '../app-modules/*/tests')`? Remove that path when you add `modules()`. Pest accepts only one test case per folder.
 
 ## Running the tests of a module
 
@@ -38,6 +52,97 @@ vendor/bin/pest --module=billing --parallel
 ```
 
 Pest's parallel runner accepts only one path, so `--parallel` can't be combined with several modules.
+
+## Giving a module its own test setup
+
+Add a `Pest.php` to the tests of a module. From then on, that module is in charge of its own tests, and `modules()` no longer sets them up:
+
+```php
+<?php
+
+// app-modules/billing/tests/Pest.php
+
+pest()->extend(Modules\Billing\Tests\TestCase::class)->group('billing');
+```
+
+Let its test case extend the one of your app, and put the helpers of the module there:
+
+```php
+<?php
+
+// app-modules/billing/tests/TestCase.php
+
+namespace Modules\Billing\Tests;
+
+use Modules\Billing\Models\Invoice;
+
+abstract class TestCase extends \Tests\TestCase
+{
+    protected function createInvoice(int $amount = 100): Invoice
+    {
+        return Invoice::create(['order_id' => 1, 'amount' => $amount]);
+    }
+}
+```
+
+Every test of the module can use them:
+
+```php
+it('stores the amount', function (): void {
+    expect($this->createInvoice(250)->amount)->toBe(250);
+});
+```
+
+The `Pest.php` of a module works like the one of your app. Without `in()`, it applies to all tests of the module. Paths in `in()` start at the `tests` folder of the module.
+
+### Good to know
+
+- **Traits in the root `Pest.php` are not inherited.** If you use `RefreshDatabase` there, add it to the test case or the `Pest.php` of the module too. Traits on your app's `TestCase` are inherited.
+- **Functions in a `Pest.php` are global.** PHP stops with an error when two modules define the same function, so prefer methods on the test case. Custom expectations are shared by all modules too.
+
+### Adding the setup to new modules
+
+`php artisan make:module` can create both files for you. Save these stubs:
+
+```php
+<?php
+
+// stubs/app-modules/Pest.php
+
+pest()->extend(StubModuleNamespace\StubClassNamePrefix\Tests\TestCase::class)->group('StubModuleName');
+```
+
+```php
+<?php
+
+// stubs/app-modules/TestCase.php
+
+namespace StubModuleNamespace\StubClassNamePrefix\Tests;
+
+abstract class TestCase extends \Tests\TestCase {}
+```
+
+Then list them in `config/app-modules.php`. Your list replaces the default one, so it must name the default stubs as well:
+
+```php
+'stubs' => [
+    'composer.json' => base_path('vendor/internachi/modular/stubs/composer-stub-latest.json'),
+    'src/Providers/StubClassNamePrefixServiceProvider.php' => base_path('vendor/internachi/modular/stubs/ServiceProvider.php'),
+    'routes/StubModuleName-routes.php' => base_path('vendor/internachi/modular/stubs/web-routes.php'),
+    'resources/views/.gitkeep' => base_path('vendor/internachi/modular/stubs/.gitkeep'),
+    'database/factories/.gitkeep' => base_path('vendor/internachi/modular/stubs/.gitkeep'),
+    'database/migrations/.gitkeep' => base_path('vendor/internachi/modular/stubs/.gitkeep'),
+    'database/seeders/.gitkeep' => base_path('vendor/internachi/modular/stubs/.gitkeep'),
+    'tests/Pest.php' => base_path('stubs/app-modules/Pest.php'),
+    'tests/TestCase.php' => base_path('stubs/app-modules/TestCase.php'),
+],
+```
+
+If you don't have that file yet, publish it first:
+
+```bash
+php artisan vendor:publish --tag=modular-config
+```
 
 ## Enforcing module boundaries
 

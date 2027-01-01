@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Konanyhin\ModularPest;
 
+use Konanyhin\ModularPest\Bootstrappers\BootFiles;
+use Pest\PendingCalls\UsesCall;
 use Pest\TestSuite;
 
 /**
@@ -25,4 +27,24 @@ function boundaries(string ...$publicApi): BoundaryRules
     }
 
     return $boundaries;
+}
+
+/**
+ * Loads tests/Pest.php of every module that has one. The tests of the other modules use these classes and traits.
+ */
+function modules(string ...$classAndTraits): UsesCall
+{
+    $folders = [];
+
+    foreach (Modules::in(TestSuite::getInstance()->rootPath)->all() as $module) {
+        $tests = $module->path.'/tests';
+
+        if (is_file($tests.'/Pest.php')) {
+            BootFiles::load($tests.'/Pest.php');
+        } elseif (is_dir($tests)) {
+            $folders[] = $tests;
+        }
+    }
+
+    return pest()->extend(...$classAndTraits)->in(...$folders);
 }
