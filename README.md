@@ -64,6 +64,9 @@ vendor/bin/pest --module=billing --parallel
 
 Pest's parallel runner accepts only one path, so `--parallel` can't be combined with several modules.
 
+> [!WARNING]
+> With Pest 4, `--shard` runs only the tests of your app, and skips those of your modules without telling you. Pest 5 runs both. Until you can use it, run the modules in a CI job of their own, with `--testsuite=Modules`.
+
 ## Giving a module its own test setup
 
 The tests of a module can be organized like those of your app:
