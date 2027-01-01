@@ -68,6 +68,28 @@ it('gives the root setup to modules without their own Pest.php', function (): vo
         ->and($result->output)->toContain('billing: ', 'catalog: ', 'orders: ', 'shared: ', '4 passed');
 });
 
+it('runs the modules with a plain pest once modules:sync added them to phpunit.xml', function (): void {
+    // Arrange
+    ($this->customize)('billing');
+    $this->shop->write('tests/Unit/AppTest.php', "<?php it('app: runs', fn () => expect(true)->toBeTrue());");
+    $this->shop->write('tests/Feature/.gitkeep', '');
+
+    $before = $this->shop->pest();
+
+    // Act
+    $synced = $this->shop->artisan('modules:sync', '--no-phpstorm');
+    $all = $this->shop->pest();
+    $group = $this->shop->pest('--group=billing-group');
+
+    // Assert
+    expect($before->output)->toContain('app: runs')->not->toContain('billing: ')
+        ->and($synced->exitCode)->toBe(0, $synced->output)
+        ->and($all->exitCode)->toBe(0, $all->output)
+        ->and($all->output)->toContain('app: runs', 'billing: ', 'catalog: ', 'orders: ', 'shared: ')
+        ->and($group->exitCode)->toBe(0, $group->output)
+        ->and($group->output)->toContain('billing: has its own setup')->not->toContain('catalog: ');
+});
+
 it('uses the Pest.php of each module that has one', function (): void {
     // Arrange
     ($this->customize)('billing');
