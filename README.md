@@ -38,6 +38,17 @@ All tests of your modules now use the test case of your app, unit tests included
 > [!NOTE]
 > Does your `tests/Pest.php` already name the modules, such as `->in('Feature', '../app-modules/*/tests')`? Remove that path when you add `modules()`. Pest accepts only one test case per folder.
 
+Finally, add the modules to your `phpunit.xml`:
+
+```bash
+php artisan modules:sync
+```
+
+You need this only once, also when you add modules later. This command comes from `internachi/modular`.
+
+> [!IMPORTANT]
+> Without it, a plain `vendor/bin/pest` runs only the tests of your app, and skips those of your modules without telling you. `--group` doesn't find them either. Only `--module` works without it.
+
 ## Running the tests of a module
 
 ```bash
