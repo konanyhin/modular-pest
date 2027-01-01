@@ -11,21 +11,38 @@ use Nwidart\Larch\Larch;
 use function Nwidart\Larch\module;
 use function Nwidart\Larch\modules;
 
+use Nwidart\Larch\Subjects\Module as LarchModule;
 use Nwidart\Larch\Subjects\PublicApi;
 
 /**
  * A module may use only the public API of the modules its composer.json requires.
  */
-final readonly class BoundaryRules
+final class BoundaryRules
 {
+    /** @var array<string, true> */
+    private array $open = [];
+
     /**
      * @param  list<string>  $publicApi  namespaces inside a module; Larch's default when empty
      */
     public function __construct(
-        private Modules $modules,
-        private string $root,
-        private array $publicApi = [],
+        private readonly Modules $modules,
+        private readonly string $root,
+        private readonly array $publicApi = [],
     ) {}
+
+    /**
+     * Opens all of a module, not only its public API, to the modules that require it.
+     * The rules read this when they run, so it also applies to rules that exist already.
+     */
+    public function open(string ...$modules): self
+    {
+        foreach ($modules as $module) {
+            $this->open[$this->modules->get($module)->name] = true;
+        }
+
+        return $this;
+    }
 
     /**
      * @return array<string, Closure(): void> description => a check that throws when the rule is broken
@@ -41,8 +58,11 @@ final readonly class BoundaryRules
         $rules = [];
 
         foreach ($this->modules->all() as $module) {
-            $rules["{$module->name} uses only the modules in its composer.json"] = static function () use ($module): void {
-                $allowed = array_map(static fn (string $name): PublicApi => module($name)->publicApi(), $module->requires);
+            $rules["{$module->name} uses only the modules in its composer.json"] = function () use ($module): void {
+                $allowed = array_map(
+                    fn (string $name): LarchModule|PublicApi => isset($this->open[$name]) ? module($name) : module($name)->publicApi(),
+                    $module->requires,
+                );
 
                 expect(module($module->name))->toOnlyDependOn(...$allowed)->via(Edge::all());
             };

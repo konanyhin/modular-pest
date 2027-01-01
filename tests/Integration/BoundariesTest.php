@@ -83,6 +83,23 @@ it('accepts internals that a custom public API opens', function (): void {
     expect($result->exitCode)->toBe(0, $result->output);
 });
 
+it('opens one module with open() and keeps the others closed', function (): void {
+    // Arrange
+    $this->shop->write('tests/ArchTest.php', "<?php Konanyhin\\ModularPest\\boundaries()->open('shared');");
+    $this->shop->write('app-modules/orders/src/Good.php', '<?php namespace Modules\Orders; class Good { public function run() { return new \Modules\Shared\Support\SystemClock; } }');
+
+    // Act
+    $withSharedInternals = $this->shop->pest(...ARCH);
+    $this->shop->write('app-modules/orders/src/Bad.php', '<?php namespace Modules\Orders; class Bad { public function run() { return \Modules\Catalog\Models\Product::all(); } }');
+    $withCatalogInternals = $this->shop->pest(...ARCH);
+
+    // Assert
+    expect($withSharedInternals->exitCode)->toBe(0, $withSharedInternals->output)
+        ->and($withSharedInternals->output)->toContain('5 passed')
+        ->and($withCatalogInternals->exitCode)->not->toBe(0)
+        ->and($withCatalogInternals->output)->toContain('app-modules/orders/src/Bad.php', 'It is internal to catalog');
+});
+
 it('rejects a use that was allowed once the requirement is removed', function (): void {
     // Arrange
     $this->shop->setRequires('orders', ['modules/shared']);

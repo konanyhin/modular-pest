@@ -68,6 +68,14 @@ To choose other public namespaces, name them:
 boundaries('Contracts', 'Events', 'Data');
 ```
 
+To open all of one module, such as a shared one, and keep the others closed:
+
+```php
+boundaries()->open('shared');
+```
+
+A module must still require an open module in its `composer.json`, and cycles are still rejected.
+
 Keep this file outside the folders that use Laravel's `TestCase`. Otherwise the app boots again for each module, which is much slower.
 
 `boundaries()` sets the modules, paths and root of `larch()`. Do not set them yourself in the same project.

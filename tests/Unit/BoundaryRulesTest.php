@@ -111,3 +111,87 @@ it('fails instead of passing silently when there are no modules', function (): v
     // Act & Assert
     expect(fn () => ($this->rules)())->toThrow(ModuleNotFoundException::class, 'No modules found');
 });
+
+describe('open()', function (): void {
+    beforeEach(function (): void {
+        $this->createModule('orders', files: ['src/Models/Order.php' => '<?php namespace Modules\Orders\Models; class Order {}']);
+        $this->boundaries = fn (): BoundaryRules => new BoundaryRules(Modules::in($this->root), $this->root);
+    });
+
+    it('allows the internals of an open module, also when it is opened after the rules are made', function (): void {
+        // Arrange
+        $this->createModule('billing', ['orders'], ['src/Actions/Act.php' => $this->actionUsing('billing', 'Modules\Orders\Models\Order')]);
+        $boundaries = ($this->boundaries)();
+        $rules = $boundaries->rules();
+
+        // Act
+        $result = $boundaries->open('orders');
+
+        // Assert
+        expect($result)->toBe($boundaries)
+            ->and($rules[BILLING_RULE])->not->toThrow(ExpectationFailedException::class);
+    });
+
+    it('still rejects an open module that is not required', function (): void {
+        // Arrange
+        $this->createModule('billing', [], ['src/Actions/Act.php' => $this->actionUsing('billing', 'Modules\Orders\Models\Order')]);
+
+        // Act
+        $rules = ($this->boundaries)()->open('orders')->rules();
+
+        // Assert
+        expect($rules[BILLING_RULE])->toThrow(ExpectationFailedException::class, 'billing may not depend on orders');
+    });
+
+    it('keeps the internals of other modules closed', function (): void {
+        // Arrange
+        $this->createModule('shared');
+        $this->createModule('billing', ['orders', 'shared'], ['src/Actions/Act.php' => $this->actionUsing('billing', 'Modules\Orders\Models\Order')]);
+
+        // Act
+        $rules = ($this->boundaries)()->open('shared')->rules();
+
+        // Assert
+        expect($rules[BILLING_RULE])->toThrow(ExpectationFailedException::class, 'It is internal to orders');
+    });
+
+    it('opens several modules, in one call or in more', function (Closure $open): void {
+        // Arrange
+        $this->createModule('shared', files: ['src/Models/Tag.php' => '<?php namespace Modules\Shared\Models; class Tag {}']);
+        $this->createModule('billing', ['orders', 'shared'], [
+            'src/Actions/Act.php' => $this->actionUsing('billing', 'Modules\Orders\Models\Order'),
+            'src/Support/Tags.php' => '<?php namespace Modules\Billing\Support; class Tags { public function all(\Modules\Shared\Models\Tag $tag) {} }',
+        ]);
+
+        // Act
+        $rules = $open(($this->boundaries)())->rules();
+
+        // Assert
+        expect($rules[BILLING_RULE])->not->toThrow(ExpectationFailedException::class);
+    })->with([
+        'one call' => [fn (BoundaryRules $boundaries): BoundaryRules => $boundaries->open('orders', 'shared')],
+        'two calls' => [fn (BoundaryRules $boundaries): BoundaryRules => $boundaries->open('orders')->open('shared')],
+    ]);
+
+    it('rejects a cycle through an open module', function (): void {
+        // Arrange
+        $this->createModule('orders', ['billing'], ['src/Actions/Act.php' => $this->actionUsing('orders', 'Modules\Billing\Models\Invoice')]);
+        $this->createModule('billing', ['orders'], [
+            'src/Models/Invoice.php' => '<?php namespace Modules\Billing\Models; class Invoice {}',
+            'src/Actions/Act.php' => $this->actionUsing('billing', 'Modules\Orders\Models\Order'),
+        ]);
+
+        // Act
+        $rules = ($this->boundaries)()->open('orders', 'billing')->rules();
+
+        // Assert
+        expect($rules[BILLING_RULE])->not->toThrow(ExpectationFailedException::class)
+            ->and($rules[CYCLE_RULE])->toThrow(ExpectationFailedException::class);
+    });
+
+    it('explains that a module does not exist', function (): void {
+        // Act & Assert
+        expect(fn (): BoundaryRules => ($this->boundaries)()->open('shraed'))
+            ->toThrow(ModuleNotFoundException::class, 'Module [shraed] does not exist. Modules found: orders.');
+    });
+});
