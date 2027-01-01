@@ -55,7 +55,7 @@ Pest's parallel runner accepts only one path, so `--parallel` can't be combined 
 
 ## Giving a module its own test setup
 
-Add a `Pest.php` to the tests of a module. From then on, that module is in charge of its own tests, and `modules()` no longer sets them up:
+New modules get their own setup from `make:module`. For an existing module, add a `Pest.php` to its tests. From then on, that module is in charge of its own tests, and `modules()` no longer sets them up:
 
 ```php
 <?php
@@ -100,48 +100,18 @@ The `Pest.php` of a module works like the one of your app. Without `in()`, it ap
 - **Traits in the root `Pest.php` are not inherited.** If you use `RefreshDatabase` there, add it to the test case or the `Pest.php` of the module too. Traits on your app's `TestCase` are inherited.
 - **Functions in a `Pest.php` are global.** PHP stops with an error when two modules define the same function, so prefer methods on the test case. Custom expectations are shared by all modules too.
 
-### Adding the setup to new modules
+### New modules
 
-`php artisan make:module` can create both files for you. Save these stubs:
+`php artisan make:module` creates both files for you, with the name of the module as the group. The test case extends the `tests_base` class from `config/app-modules.php`, which is `Tests\TestCase` by default.
 
-```php
-<?php
-
-// stubs/app-modules/Pest.php
-
-pest()->extend(StubModuleNamespace\StubClassNamePrefix\Tests\TestCase::class)->group('StubModuleName');
-```
-
-```php
-<?php
-
-// stubs/app-modules/TestCase.php
-
-namespace StubModuleNamespace\StubClassNamePrefix\Tests;
-
-abstract class TestCase extends \Tests\TestCase {}
-```
-
-Then list them in `config/app-modules.php`. Your list replaces the default one, so it must name the default stubs as well:
+If you list your own `stubs` in that config file, only those are used. To keep the files of this package, add them to your list:
 
 ```php
 'stubs' => [
-    'composer.json' => base_path('vendor/internachi/modular/stubs/composer-stub-latest.json'),
-    'src/Providers/StubClassNamePrefixServiceProvider.php' => base_path('vendor/internachi/modular/stubs/ServiceProvider.php'),
-    'routes/StubModuleName-routes.php' => base_path('vendor/internachi/modular/stubs/web-routes.php'),
-    'resources/views/.gitkeep' => base_path('vendor/internachi/modular/stubs/.gitkeep'),
-    'database/factories/.gitkeep' => base_path('vendor/internachi/modular/stubs/.gitkeep'),
-    'database/migrations/.gitkeep' => base_path('vendor/internachi/modular/stubs/.gitkeep'),
-    'database/seeders/.gitkeep' => base_path('vendor/internachi/modular/stubs/.gitkeep'),
-    'tests/Pest.php' => base_path('stubs/app-modules/Pest.php'),
-    'tests/TestCase.php' => base_path('stubs/app-modules/TestCase.php'),
+    // ...
+    'tests/Pest.php' => base_path('vendor/konanyhin/modular-pest/stubs/Pest.stub'),
+    'tests/TestCase.php' => base_path('vendor/konanyhin/modular-pest/stubs/TestCase.stub'),
 ],
-```
-
-If you don't have that file yet, publish it first:
-
-```bash
-php artisan vendor:publish --tag=modular-config
 ```
 
 ## Enforcing module boundaries

@@ -1,0 +1,7 @@
+<?php
+
+declare(strict_types=1);
+
+use StubModuleNamespace\StubClassNamePrefix\Tests\TestCase;
+
+pest()->extend(TestCase::class)->group('StubModuleName');

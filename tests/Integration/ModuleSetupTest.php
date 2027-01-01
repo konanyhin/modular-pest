@@ -196,3 +196,25 @@ it('resolves the paths in the Pest.php of a module from the tests folder of that
         ->and($feature->output)->toContain('2 passed')
         ->and($feature->output)->not->toContain('app: ', 'plain unit test');
 });
+
+it('creates a test setup with make:module that works right away', function (): void {
+    // Arrange
+    $made = $this->shop->artisan('make:module', 'stock', '--no-interaction');
+    $this->shop->write('app-modules/stock/tests/Feature/StockTest.php', "<?php it('stock: has its own setup', fn () => expect(\$this)->toBeInstanceOf(Modules\Stock\Tests\TestCase::class)->and(app()->isBooted())->toBeTrue());");
+    // Stands in for [composer update modules/stock], which makes the class of the module loadable.
+    $this->shop->write('tests/Pest.php', <<<'PHP'
+        <?php
+
+        require_once __DIR__.'/../app-modules/stock/tests/TestCase.php';
+
+        Konanyhin\ModularPest\modules(Tests\TestCase::class);
+        PHP);
+
+    // Act
+    $result = $this->shop->pest('--module=stock', '--group=stock');
+
+    // Assert
+    expect($made->exitCode)->toBe(0, $made->output)
+        ->and($result->exitCode)->toBe(0, $result->output)
+        ->and($result->output)->toContain('stock: has its own setup', '1 passed');
+});
