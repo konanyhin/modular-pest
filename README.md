@@ -1,11 +1,9 @@
-# modular-pest
+# Modular Pest
 
-A [Pest](https://pestphp.com) plugin for [`internachi/modular`](https://github.com/InterNACHI/modular):
+A [Pest](https://pestphp.com) plugin for Laravel apps built with [`internachi/modular`](https://github.com/InterNACHI/modular). It does two things:
 
-- run the tests of one module with `pest --module=billing`
-- enforce module boundaries, with each module's `composer.json` as the list of what it may use
-
-Boundaries are checked by [Larch](https://github.com/nWidart/larch).
+- **Runs the tests of one module:** `vendor/bin/pest --module=billing`
+- **Enforces module boundaries:** a test fails when a module uses another module that is not in its `composer.json`, or uses its internal classes
 
 ## Requirements
 
@@ -20,23 +18,28 @@ Boundaries are checked by [Larch](https://github.com/nWidart/larch).
 composer require konanyhin/modular-pest --dev
 ```
 
-To use your app's test case in every module, set it once in `tests/Pest.php`:
+To use your app's test case in every module, add this to `tests/Pest.php`:
 
 ```php
 pest()->extend(Tests\TestCase::class)->in('Feature', '../app-modules/*/tests');
 ```
 
-## Run the tests of a module
+## Running the tests of a module
 
 ```bash
+# one module
 vendor/bin/pest --module=billing
+
+# several modules
 vendor/bin/pest --module=billing,orders
+
+# in parallel, for one module at a time
 vendor/bin/pest --module=billing --parallel
 ```
 
-`--parallel` works with one module at a time, because Pest's parallel runner accepts only one path.
+Pest's parallel runner accepts only one path, so `--parallel` can't be combined with several modules.
 
-## Enforce boundaries
+## Enforcing module boundaries
 
 Create `tests/ArchTest.php`:
 
@@ -48,10 +51,38 @@ use function Konanyhin\ModularPest\boundaries;
 boundaries();
 ```
 
-This adds one test per module, and one test against dependency cycles. A module may use another module only if:
+Run it like any other test:
 
-1. its `composer.json` requires that module, and
-2. the class is in the public API of that module: its `Contracts` or `Events` namespace.
+```bash
+vendor/bin/pest tests/ArchTest.php
+```
+
+You get one test per module, and one that finds modules that depend on each other in a cycle. A failure shows the line that breaks the rule:
+
+```text
+⨯ billing uses only the modules in its composer.json
+✓ catalog uses only the modules in its composer.json
+✓ orders uses only the modules in its composer.json
+✓ modules do not depend on each other in a cycle
+
+Module billing may only depend on orders (public API). 1 link breaks it:
+
+app-modules/billing/src/Bad.php:3
+  Modules\Billing\Bad uses Modules\Catalog\Models\Product
+  billing may not depend on catalog.
+```
+
+> [!TIP]
+> Keep this file outside the folders that use Laravel's `TestCase`, such as `tests/Feature`. Otherwise the app boots again for each module, which is much slower.
+
+### The rules
+
+A module may use a class of another module only if both are true:
+
+1. Its `composer.json` requires that module.
+2. The class is public, which means it is in the `Contracts` or `Events` namespace of that module.
+
+For example, this lets `billing` use `Modules\Orders\Events\OrderPlaced`, but not `Modules\Orders\Models\Order`:
 
 ```json
 {
@@ -62,36 +93,37 @@ This adds one test per module, and one test against dependency cycles. A module 
 }
 ```
 
-To choose other public namespaces, name them:
+### Changing what is public
+
+Name the public namespaces yourself. Your list replaces the default one:
 
 ```php
 boundaries('Contracts', 'Events', 'Data');
 ```
 
-To open all of one module, such as a shared one, and keep the others closed:
+Make every class of a module public, for example of a shared one:
 
 ```php
 boundaries()->open('shared');
 ```
 
-A module must still require an open module in its `composer.json`, and cycles are still rejected.
+Other modules must still require an open module in their `composer.json`, and cycles are still rejected.
 
-Keep this file outside the folders that use Laravel's `TestCase`. Otherwise the app boots again for each module, which is much slower.
+### Adding boundaries to an existing project
 
-`boundaries()` sets the modules, paths and root of `larch()`. Do not set them yourself in the same project.
-
-### Start in an existing project
-
-Modules are created with an empty `require`. Fill it in from the code:
+**1. Fill in the `composer.json` files.** `internachi/modular` creates modules with an empty `require`. This command adds the modules that the code already uses:
 
 ```bash
+# show what would change
 php artisan modules:sync-requires --dry-run
+
+# write the changes
 php artisan modules:sync-requires
 ```
 
-The command only adds modules. It never removes one. Run `composer update` for the changed modules afterwards.
+It only adds modules and never removes one. Run `composer update` for the changed modules afterwards.
 
-Then accept the remaining violations, so that only new ones fail:
+**2. Accept the violations that are left.** They are saved in a baseline, so only new ones fail:
 
 ```bash
 vendor/bin/pest tests/ArchTest.php --update-larch-baseline
@@ -99,25 +131,34 @@ vendor/bin/pest tests/ArchTest.php --update-larch-baseline
 
 ### What is not checked
 
-Only PHP code is read. These uses of another module are not found:
+Only PHP code is checked. These uses of another module are not found:
 
-- anything in a Blade view, such as `<x-orders::badge />`
+- Blade views, such as `<x-orders::badge />`
 - names in strings, such as `view('orders::show')`, `route('orders.show')` or `DB::table('orders')`
 - the tests of a module
+
+### Using Larch yourself
+
+Boundaries are checked by [Larch](https://github.com/nWidart/larch). `boundaries()` sets the modules, paths and root of `larch()`, so don't set those yourself in the same project.
+
+## Related packages
+
+- [Modular Commands](https://github.com/konanyhin/modular-commands): add a `--module` option to third-party Artisan commands
+- [Modular Boot](https://github.com/konanyhin/modular-boot): load config, schedules and channels of modules, also when routes are cached
 
 ## Testing
 
 ```bash
-composer test              # unit and feature tests
-composer test:coverage     # with a 90% minimum
-composer test:integration  # the shop in tests/Fixtures/shop, in a new Laravel app; needs network access
-composer lint              # Pint, Rector, Larastan (max)
+composer test
+composer test:integration
 ```
+
+The integration tests install a new Laravel app with four modules, so they need network access.
 
 ## Contributing
 
-All changes go through pull requests that use scoped [conventional commits](https://www.conventionalcommits.org/). Tests are written first. See [AGENTS.md](AGENTS.md).
+Thank you for considering contributing to Modular Pest! Please see [CONTRIBUTING](.github/CONTRIBUTING.md) for details.
 
 ## License
 
-MIT. See [LICENSE.md](LICENSE.md).
+Modular Pest is open-sourced software licensed under the [MIT license](LICENSE.md).

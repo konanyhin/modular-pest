@@ -1,6 +1,6 @@
 {
     "name": "konanyhin/modular-pest",
-    "description": "Pest plugin for internachi/modular: run the tests of one module, and enforce module boundaries from composer.json.",
+    "description": "Pest plugin for internachi/modular: run the tests of a single module, and enforce module boundaries.",
     "keywords": [
         "laravel",
         "modular",
