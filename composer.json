@@ -1,0 +1,87 @@
+{
+    "name": "konanyhin/modular-pest",
+    "description": "Pest plugin for internachi/modular: run the tests of one module, and enforce module boundaries from composer.json.",
+    "keywords": [
+        "laravel",
+        "modular",
+        "internachi",
+        "pest",
+        "pest-plugin",
+        "architecture",
+        "boundaries"
+    ],
+    "type": "library",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Arsenii Konanykhin",
+            "homepage": "https://github.com/konanyhin"
+        }
+    ],
+    "require": {
+        "php": "^8.3",
+        "composer/composer": "^2.1",
+        "illuminate/console": "^12.0|^13.0",
+        "illuminate/filesystem": "^12.0|^13.0",
+        "illuminate/support": "^12.0|^13.0",
+        "internachi/modular": "^3.0",
+        "nwidart/larch": "^0.3",
+        "pestphp/pest": "^4.3|^5.0"
+    },
+    "require-dev": {
+        "driftingly/rector-laravel": "^2.0",
+        "larastan/larastan": "^3.0",
+        "laravel/pint": "^1.20",
+        "orchestra/testbench": "^10.0|^11.0",
+        "rector/rector": "^2.0",
+        "symfony/process": "^7.0|^8.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Konanyhin\\ModularPest\\": "src/"
+        },
+        "files": [
+            "src/functions.php"
+        ]
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Konanyhin\\ModularPest\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Konanyhin\\ModularPest\\ModularPestServiceProvider"
+            ]
+        },
+        "pest": {
+            "plugins": [
+                "Konanyhin\\ModularPest\\Plugin"
+            ]
+        }
+    },
+    "scripts": {
+        "test": "@php vendor/bin/pest --testsuite=Unit,Feature",
+        "test:coverage": "@php vendor/bin/pest --testsuite=Unit,Feature --coverage --min=90",
+        "test:integration": "@php vendor/bin/pest --testsuite=Integration",
+        "analyse": "@php vendor/bin/phpstan analyse --memory-limit=1G",
+        "format": "@php vendor/bin/pint",
+        "format:check": "@php vendor/bin/pint --test",
+        "refactor": "@php vendor/bin/rector process",
+        "refactor:check": "@php vendor/bin/rector process --dry-run",
+        "lint": [
+            "@format:check",
+            "@refactor:check",
+            "@analyse"
+        ]
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

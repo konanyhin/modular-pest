@@ -1,0 +1,13 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: max
+    paths:
+        - src
+    tmpDir: build/phpstan
+    ignoreErrors:
+        # Larch adds these expectations to Pest at runtime, and their classes are internal to Larch.
+        -
+            identifiers: [method.notFound, method.nonObject]
+            path: src/BoundaryRules.php
