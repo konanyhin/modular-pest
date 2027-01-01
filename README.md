@@ -67,6 +67,24 @@ Pest's parallel runner accepts only one path, so `--parallel` can't be combined 
 > [!WARNING]
 > With Pest 4, `--shard` runs only the tests of your app, and skips those of your modules without telling you. Pest 5 runs both. Until you can use it, run the modules in a CI job of their own, with `--testsuite=Modules`.
 
+### Coverage and mutation testing
+
+By default, PHPUnit measures only `app`. Add your modules to `phpunit.xml` to see them with `--coverage`, and to change their code with `--mutate`:
+
+```xml
+<source>
+    <include>
+        <directory>app</directory>
+        <directory>app-modules</directory>
+    </include>
+    <exclude>
+        <directory>app-modules/*/tests</directory>
+    </exclude>
+</source>
+```
+
+Don't shorten this to `app-modules/*/src`. Coverage would work, but Pest 4 would skip your modules in `--mutate` without telling you.
+
 ## Giving a module its own test setup
 
 The tests of a module can be organized like those of your app:
