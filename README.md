@@ -41,7 +41,7 @@ Pest's parallel runner accepts only one path, so `--parallel` can't be combined 
 
 ## Enforcing module boundaries
 
-Create `tests/ArchTest.php`:
+Create `tests/Unit/ArchTest.php`:
 
 ```php
 <?php
@@ -54,7 +54,7 @@ boundaries();
 Run it like any other test:
 
 ```bash
-vendor/bin/pest tests/ArchTest.php
+vendor/bin/pest tests/Unit/ArchTest.php
 ```
 
 You get one test per module, and one that finds modules that depend on each other in a cycle. A failure shows the line that breaks the rule:
@@ -73,7 +73,10 @@ app-modules/billing/src/Bad.php:3
 ```
 
 > [!TIP]
-> Keep this file outside the folders that use Laravel's `TestCase`, such as `tests/Feature`. Otherwise the app boots again for each module, which is much slower.
+> Keep this file in `tests/Unit`:
+>
+> - Directly in `tests`, a plain `vendor/bin/pest` skips it, because Laravel's default `phpunit.xml` only runs `tests/Unit` and `tests/Feature`.
+> - In a folder that uses Laravel's `TestCase`, such as `tests/Feature`, the app boots again for each module, which is much slower.
 
 ### The rules
 
@@ -126,7 +129,7 @@ It only adds modules and never removes one. Run `composer update` for the change
 **2. Accept the violations that are left.** They are saved in a baseline, so only new ones fail:
 
 ```bash
-vendor/bin/pest tests/ArchTest.php --update-larch-baseline
+vendor/bin/pest tests/Unit/ArchTest.php --update-larch-baseline
 ```
 
 ### What is not checked
