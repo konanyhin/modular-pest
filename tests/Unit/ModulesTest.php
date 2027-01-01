@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Container\Container;
 use Konanyhin\ModularPest\Exceptions\ModuleNotFoundException;
 use Konanyhin\ModularPest\Module;
 use Konanyhin\ModularPest\Modules;
@@ -51,6 +52,26 @@ it('reads the modules directory from the published config', function (): void {
 
     // Assert
     expect($modules->names())->toBe(['billing']);
+});
+
+it('reads a config that uses the helpers of Laravel before Laravel boots', function (): void {
+    // Arrange
+    $this->writeFile('config/app-modules.php', "<?php return ['modules_directory' => 'modules', 'stubs' => ['tests/Pest.php' => base_path('stubs/Pest.php')]];");
+    $this->createModule('billing', directory: 'modules');
+    $app = Container::getInstance();
+    $notBooted = Container::setInstance(new Container);
+
+    // Act
+    try {
+        $names = Modules::in($this->root)->names();
+        $containerAfterwards = Container::getInstance();
+    } finally {
+        Container::setInstance($app);
+    }
+
+    // Assert
+    expect($names)->toBe(['billing'])
+        ->and($containerAfterwards)->toBe($notBooted);
 });
 
 it('falls back to app-modules when the published config does not set a directory', function (): void {
