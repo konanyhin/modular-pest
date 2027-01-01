@@ -102,7 +102,7 @@ Only PHP code is read. These uses of another module are not found:
 ```bash
 composer test              # unit and feature tests
 composer test:coverage     # with a 90% minimum
-composer test:integration  # in a new Laravel app, needs network access
+composer test:integration  # the shop in tests/Fixtures/shop, in a new Laravel app; needs network access
 composer lint              # Pint, Rector, Larastan (max)
 ```
 
