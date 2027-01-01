@@ -1,0 +1,7 @@
+# Roster replaces the project scanner that Boost uses for packages, and then Boost finds no packages.
+dont-discover:
+  - laravel/roster
+
+workbench:
+  discovers:
+    config: true
